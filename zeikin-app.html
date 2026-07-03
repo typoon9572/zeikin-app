@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自分の税金の使われ方チェッカー</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: #f5f4f0;
+      color: #1a1a18;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a18;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 13px;
+      color: #898781;
+      line-height: 1.6;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 0.5px solid rgba(11,11,11,0.10);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: #1a1a18;
+      margin-bottom: 1rem;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-row label {
+      font-size: 14px;
+      color: #52514e;
+      white-space: nowrap;
+    }
+
+    .slider-row input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 4px;
+      background: #e1e0d9;
+      border-radius: 2px;
+      outline: none;
+    }
+
+    .slider-row input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      background: #1a1a18;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a18;
+      min-width: 90px;
+      text-align: right;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 480px) {
+      .metric-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .metric-card {
+      background: #f5f4f0;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: #898781;
+      margin-bottom: 5px;
+    }
+
+    .metric-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a18;
+    }
+
+    .metric-sub {
+      font-size: 10px;
+      color: #898781;
+      margin-top: 2px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #898781;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .field-card {
+      background: #f5f4f0;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .grade-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .field-body { flex: 1; min-width: 0; }
+
+    .field-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .field-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #1a1a18;
+    }
+
+    .field-yen {
+      font-size: 12px;
+      color: #52514e;
+      white-space: nowrap;
+    }
+
+    .field-comment {
+      font-size: 12px;
+      color: #52514e;
+      line-height: 1.55;
+      margin-bottom: 8px;
+    }
+
+    .cost-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cost-label {
+      font-size: 10px;
+      color: #898781;
+      white-space: nowrap;
+    }
+
+    .cost-bar-track {
+      flex: 1;
+      height: 6px;
+      background: #e1e0d9;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .cost-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    .anger-box {
+      background: #fcebeb;
+      border: 0.5px solid #f7c1c1;
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      margin-top: 0.5rem;
+    }
+
+    .anger-label {
+      font-size: 12px;
+      color: #A32D2D;
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+
+    .anger-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .anger-item-label {
+      font-size: 10px;
+      color: #A32D2D;
+      opacity: 0.8;
+      margin-bottom: 3px;
+    }
+
+    .anger-item-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: #A32D2D;
+    }
+
+    .anger-note {
+      font-size: 10px;
+      color: #A32D2D;
+      opacity: 0.75;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: #898781;
+      margin-top: 1.5rem;
+      line-height: 1.8;
+    }
+
+    footer a {
+      color: #898781;
+    }
+
+    .divider {
+      border: none;
+      border-top: 0.5px solid rgba(11,11,11,0.10);
+      margin: 1.25rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>自分の税金の使われ方チェッカー</h1>
+      <p>年収を入れると、あなたの住民税がどの分野にいくら使われているかがわかります。<br>各分野のコスパ評価（A〜E）つき。</p>
+    </header>
+
+    <div class="card">
+      <div class="card-title">年収を入力</div>
+      <div class="slider-row">
+        <label>年収</label>
+        <input type="range" min="2000000" max="15000000" step="100000" value="5000000" id="income-slider" />
+        <span class="slider-val" id="income-display">500万円</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">税金・社会保険料の内訳（推定）</div>
+      <div class="metric-grid">
+        <div class="metric-card">
+          <div class="metric-label">所得税</div>
+          <div class="metric-value" id="income-tax">-</div>
+          <div class="metric-sub">国に納める分</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">住民税</div>
+          <div class="metric-value" id="resident-tax">-</div>
+          <div class="metric-sub">自治体に納める分</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">社会保険料</div>
+          <div class="metric-value" id="social-ins">-</div>
+          <div class="metric-sub">年金・健保など</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">総負担額</div>
+          <div class="metric-value" id="total-burden">-</div>
+          <div class="metric-sub">合計</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">住民税の使われ方 — 分野別コスパ評価</div>
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-dot" style="background:#0ca30c;"></div>A：費用対効果が高い</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#2a78d6;"></div>B：まずまず</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#eda100;"></div>C：課題あり</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e34948;"></div>D・E：問題あり</div>
+      </div>
+      <div id="field-cards"></div>
+
+      <div class="divider"></div>
+
+      <div class="anger-box">
+        <div class="anger-label">議員給与460万円アップ — 3つの視点</div>
+        <div class="anger-grid">
+          <div>
+            <div class="anger-item-label">あなたの負担増</div>
+            <div class="anger-item-value" id="anger-you">-</div>
+          </div>
+          <div>
+            <div class="anger-item-label">国民全体の負担増</div>
+            <div class="anger-item-value">約328億円</div>
+          </div>
+          <div>
+            <div class="anger-item-label">議員1人が受け取る増額</div>
+            <div class="anger-item-value">460万円</div>
+          </div>
+        </div>
+        <div class="anger-note">あなたの50円の積み重ねが、713人の議員に460万円ずつ配られています</div>
+      </div>
+    </div>
+
+    <footer>
+      ※ 税額は給与所得控除・基礎控除をもとにした概算です。実際の金額は源泉徴収票等でご確認ください。<br>
+      ※ 予算配分・スコアは総務省・文科省・厚労省の公表データをもとにした全国平均の推定値です。<br>
+      ※ 自治体によって実際の配分は異なります。<br><br>
+      作成：しろいぬ｜慢性疲労・脳疲労を整える
+    </footer>
+  </div>
+
+  <script>
+    const FIELDS = [
+      { name: "警察・消防", pct: 0.072, grade: "A", comment: "治安の良さ・防災対応は世界トップクラス。投資額に対して市民の恩恵が大きい分野。", color: "#0ca30c", bgColor: "#eaf3de", textColor: "#3B6D11" },
+      { name: "医療・衛生", pct: 0.108, grade: "A", comment: "平均寿命・医療水準は世界最高レベル。費用対効果は非常に高い。", color: "#0ca30c", bgColor: "#eaf3de", textColor: "#3B6D11" },
+      { name: "教育・子育て", pct: 0.172, grade: "B", comment: "学力水準は高く評価されるが、待機児童問題や教員不足など課題も残る。", color: "#2a78d6", bgColor: "#e6f1fb", textColor: "#185FA5" },
+      { name: "土木・インフラ", pct: 0.148, grade: "B", comment: "道路・橋などの整備は進んでいるが、老朽化対策に多額の費用がかかり続けている。", color: "#2a78d6", bgColor: "#e6f1fb", textColor: "#185FA5" },
+      { name: "福祉・社会保障", pct: 0.318, grade: "C", comment: "最も多くの税金が使われている分野。高齢者への偏りが強く、若者・現役世代への還元が少ない。", color: "#eda100", bgColor: "#faeeda", textColor: "#854F0B" },
+      { name: "総務・行政", pct: 0.092, grade: "C", comment: "デジタル化の遅れが顕著。マイナカード推進など改善は始まっているが費用対効果はまだ低い。", color: "#eda100", bgColor: "#faeeda", textColor: "#854F0B" },
+      { name: "議会・議員費", pct: 0.018, grade: "E", comment: "支出に対して市民が感じる恩恵が最も少ない分野。今回の給与引き上げで国民の不満が爆発。", color: "#e34948", bgColor: "#fcebeb", textColor: "#A32D2D" },
+    ];
+
+    function fmt(n) {
+      if (n >= 10000) return Math.round(n / 10000) + '万円';
+      return Math.round(n).toLocaleString() + '円';
+    }
+
+    function calcTax(income) {
+      const deduction = income <= 1625000 ? 550000
+        : income <= 1800000 ? income * 0.4 - 100000
+        : income <= 3600000 ? income * 0.3 + 80000
+        : income <= 6600000 ? income * 0.2 + 440000
+        : income <= 8500000 ? income * 0.1 + 1100000
+        : 1950000;
+      const basic = 480000;
+      const taxable = Math.max(0, income - deduction - basic);
+      let incomeTax = 0;
+      const brackets = [[1950000,0.05],[3300000,0.10],[6950000,0.20],[9000000,0.23],[18000000,0.33],[40000000,0.40],[Infinity,0.45]];
+      let prev = 0;
+      for (const [limit, rate] of brackets) {
+        if (taxable <= limit) { incomeTax += (taxable - prev) * rate; break; }
+        incomeTax += (limit - prev) * rate; prev = limit;
+      }
+      incomeTax = Math.round(incomeTax * 1.021);
+      const residentTax = Math.round(Math.max(0, taxable - 330000) * 0.10);
+      const socialIns = Math.round(Math.min(income * 0.145, 980000));
+      return { incomeTax, residentTax, socialIns };
+    }
+
+    function update() {
+      const income = parseInt(document.getElementById('income-slider').value);
+      document.getElementById('income-display').textContent = fmt(income);
+      const { incomeTax, residentTax, socialIns } = calcTax(income);
+      const total = incomeTax + residentTax + socialIns;
+      document.getElementById('income-tax').textContent = fmt(incomeTax);
+      document.getElementById('resident-tax').textContent = fmt(residentTax);
+      document.getElementById('social-ins').textContent = fmt(socialIns);
+      document.getElementById('total-burden').textContent = fmt(total);
+
+      const maxYen = residentTax * Math.max(...FIELDS.map(f => f.pct));
+
+      const html = FIELDS.map(f => {
+        const yen = Math.round(residentTax * f.pct);
+        const barW = maxYen > 0 ? Math.round((yen / maxYen) * 100) : 0;
+        return `
+          <div class="field-card">
+            <div class="grade-badge" style="background:${f.bgColor};color:${f.textColor};">${f.grade}</div>
+            <div class="field-body">
+              <div class="field-top">
+                <span class="field-name">${f.name}</span>
+                <span class="field-yen">あなたの税金から <strong>${fmt(yen)}</strong>（${Math.round(f.pct*100)}%）</span>
+              </div>
+              <div class="field-comment">${f.comment}</div>
+              <div class="cost-bar-wrap">
+                <span class="cost-label">支出割合</span>
+                <div class="cost-bar-track">
+                  <div class="cost-bar-fill" style="width:${barW}%;background:${f.color};"></div>
+                </div>
+                <span class="cost-label">${Math.round(f.pct*100)}%</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+      document.getElementById('field-cards').innerHTML = html;
+
+      const angerAmt = Math.round((4600000 * 713) / 66000000);
+      document.getElementById('anger-you').textContent = '年間 ' + angerAmt.toLocaleString() + '円';
+    }
+
+    document.getElementById('income-slider').addEventListener('input', update);
+    update();
+  </script>
+</body>
+</html>
